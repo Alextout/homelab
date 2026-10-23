@@ -13,4 +13,5 @@ New decision = new file with the next number; old records are superseded, not ed
 | [0006](0006-remote-access.md) | No admin services on the internet; playit first | accepted, order of the options superseded by 0009 |
 | [0007](0007-backups-restic.md) | Versioned backups with restic | accepted |
 | [0008](0008-minecraft-fabric.md) | Minecraft on Fabric with server-side mods, version pinned | accepted |
-| [0009](0009-oracle-gateway.md) | Free Oracle Cloud VPS as gateway, WireGuard + nftables | accepted |
+| [0009](0009-oracle-gateway.md) | Free Oracle Cloud VPS as gateway, WireGuard + nftables | accepted, on hold (0010) |
+| [0010](0010-playit-for-now.md) | playit.gg for friends until a VPS is available | accepted |

@@ -1,13 +1,15 @@
-# Optional: playit.gg tunnel so friends can join game servers without port
-# forwarding (works behind CGNAT / DS-Lite). See docs/04-remote-access.md.
+# playit.gg tunnel so friends can join game servers without port forwarding: the agent connects
+# out to playit, so it works behind CGNAT / DS-Lite and the home IP stays private.
+# See docs/04-remote-access.md and docs/adr/0010-playit-for-now.md.
 name: playit
 
 services:
   playit:
-    # TODO: pin a version tag once the tunnel is in use.
-    image: playitcloud/playit:latest
+    # Official agent image (github.com/playit-cloud/playit-agent), pinned; Dependabot proposes updates.
+    image: ghcr.io/playit-cloud/playit-agent:1.0.12
     container_name: playit
     restart: unless-stopped
+    # Host network: tunnels point at 127.0.0.1:<game port>, the port Docker publishes on the host.
     network_mode: host
     environment:
       SECRET_KEY: ${PLAYIT_SECRET_KEY:?set PLAYIT_SECRET_KEY in stacks/playit/.env}

@@ -1,6 +1,6 @@
 # 0009 · Free Oracle Cloud VPS as gateway, WireGuard + nftables
 
-**Status:** accepted · 2026-10 · supersedes the order of the options in [0006](0006-remote-access.md)
+**Status:** accepted · 2026-10 · supersedes the order of the options in [0006](0006-remote-access.md) · **on hold**, see [0010](0010-playit-for-now.md)
 
 > ●●○ = derived · ●○○ = unverified, check it.
 

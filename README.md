@@ -14,7 +14,7 @@ Background, usage model and costs: [docs/00-concept.md](docs/00-concept.md).
 - **Infrastructure as code:** the host is configured by Ansible (`make provision`), every service is a Docker Compose stack. A reinstall takes one command plus a restore.
 - **Energy-aware:** Wake-on-LAN + a custom idle detector (systemd timer, conntrack-based) that understands Docker's NAT ([ADR 0003](docs/adr/0003-on-demand-power.md)).
 - **Lightweight:** headless Debian 13, no panels, one game server at a time, memory limits per stack, log rotation.
-- **Safe by default:** key-only SSH, firewall, no admin service on the internet, whitelist. Friends reach the game ports through a free VPS and a WireGuard tunnel that the homelab opens from inside, so the home router stays closed and the home IP private ([ADR 0009](docs/adr/0009-oracle-gateway.md)).
+- **Safe by default:** key-only SSH, firewall, no admin service on the internet, whitelist. Friends reach the game ports through a tunnel that the homelab opens from inside (playit.gg now, [ADR 0010](docs/adr/0010-playit-for-now.md)), so the home router stays closed and the home IP private. An own gateway with WireGuard + nftables on a VPS is prepared as code ([ADR 0009](docs/adr/0009-oracle-gateway.md)).
 - **Backups that count:** encrypted, versioned restic snapshots, catch-up after boot, a copy on a second device, documented and tested restores ([ADR 0007](docs/adr/0007-backups-restic.md)).
 - **Maintained like a real project:** CI (shellcheck, yamllint, compose validation, ansible-lint `production`), pinned images with Dependabot updates, decisions recorded as [ADRs](docs/adr/).
 
@@ -24,7 +24,7 @@ Background, usage model and costs: [docs/00-concept.md](docs/00-concept.md).
 flowchart LR
   desktop["Ubuntu desktop<br/>control node<br/>make · Ansible · SSH"]
   friends["Friends"]
-  vps["Free VPS · Oracle Cloud<br/>nftables · WireGuard"]
+  relay["playit.gg relay<br/>later: own VPS · WireGuard"]
 
   subgraph server["HP ProDesk 600 G1 SFF · Debian 13"]
     direction TB
@@ -41,8 +41,8 @@ flowchart LR
 
   desktop -- "Wake-on-LAN" --> server
   desktop -- "SSH · rsync · Ansible" --> server
-  friends -- "game ports only" --> vps
-  server -- "WireGuard tunnel, opened from home" --> vps
+  friends -- "game ports only" --> relay
+  server -- "tunnel, opened from home" --> relay
 ```
 
 ## Hardware
@@ -67,13 +67,13 @@ Refurbishment (BIOS update, CPU swap, thermal paste, BIOS settings for WoL) is d
 | [`valheim`](stacks/valheim/compose.yaml) | Valheim dedicated server (alternates with Minecraft) | 2456-2457/udp | 8 GB |
 | [`chatapp`](stacks/chatapp/compose.yaml) | Backend of my chat app, image built by GitHub Actions | 8080/tcp | 256 MB |
 | [`monitoring`](stacks/monitoring/compose.yaml) | Beszel: host and container metrics | 8090/tcp | 384 MB |
-| [`playit`](stacks/playit/compose.yaml) | Fallback tunnel for friends if the VPS is unavailable | – | 128 MB |
+| [`playit`](stacks/playit/compose.yaml) | Tunnel for friends, no open router port, home IP private | – | 128 MB |
 
 ## Quick start
 
 ```bash
 make provision                 # once: configure the freshly installed server
-make gateway                   # once: free VPS + WireGuard tunnel for friends
+make up STACK=playit           # tunnel for friends (later: make gateway for an own VPS)
 make wake                      # boot it via Wake-on-LAN
 make play GAME=minecraft       # sync config, start one game server (stops the other)
 make phase-start               # play phase: stays on until make phase-end
@@ -124,7 +124,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 
 **Phase 2 · Minecraft**
 - [ ] Fabric server with whitelist, version pinned, world pre-generated with Chunky
-- [ ] Free VPS gateway (Oracle Cloud) with WireGuard + nftables, tested from outside, ping measured
+- [ ] playit.gg tunnel for friends, tested from outside, ping measured
 - [ ] Load test with all 6 players
 
 **Phase 3 · Backups & monitoring**
@@ -136,7 +136,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 - [ ] Samba share, second copy of the share (external disk); HDD spindown once the SSD is the system disk
 
 **Phase 5 · Learning extensions**
-- [ ] Own domain with SRV record, PROXY protocol for real player IPs, VPS created as code (OCI CLI/Terraform)
+- [ ] Own VPS gateway with WireGuard + nftables (roles ready, `make gateway`), own domain with SRV record, VPS created as code
 - [ ] Chat app deployed from GHCR
 - [ ] Encrypted off-site copy of the worlds
 - [ ] TCO analysis: own server vs. rented game servers

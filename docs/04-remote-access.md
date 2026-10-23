@@ -15,13 +15,45 @@ Rule: **admin and file services never face the internet.** SSH (22), SMB (445), 
 
 | # | Option | Home IP visible | Works with DS-Lite | Cost |
 |---|---|---|---|---|
-| 1 | **Free VPS + WireGuard** (chosen, [ADR 0009](adr/0009-oracle-gateway.md)) | no | yes | free (Oracle Always Free) |
-| 2 | playit.gg tunnel (fallback) | no | yes | free (own domain only with Premium) |
+| 1 | **playit.gg tunnel** (in use, [ADR 0010](adr/0010-playit-for-now.md)) | no | yes | free (own domain only with Premium) |
+| 2 | Own VPS + WireGuard (prepared, [ADR 0009](adr/0009-oracle-gateway.md)) | no | yes | free with Oracle Always Free (needs a credit card) or Azure for Students |
 | 3 | Port forwarding + DynDNS | yes | no | free |
 
 Tailscale is **not** an option for the friends (everyone would need the app), but it is handy for yourself, see below.
 
-## 1 · Free VPS + WireGuard
+## 1 · playit.gg (in use)
+
+```
+Friend ──▶ playit relay (address like xyz.joinmc.link) ◀── tunnel, opened from home ── playit agent ──▶ 127.0.0.1:25565 ──▶ mc
+```
+
+The agent connects out to playit, so no port is open on the router and DS-Lite does not matter. Friends only see
+the playit address, never the home IP.
+
+1. Create an account on <https://playit.gg>, then *Add agent → Docker* and copy the **secret key** from the shown
+   `docker run` command (only the key, not the whole command). Treat it like a password.
+2. On the desktop:
+   ```bash
+   cp stacks/playit/.env.example stacks/playit/.env
+   nano stacks/playit/.env          # PLAYIT_SECRET_KEY=<key>
+   make up STACK=playit
+   make logs STACK=playit           # the agent connects, the dashboard shows it online
+   ```
+3. Dashboard → *Tunnels → Add tunnel*: type **Minecraft Java**, local address `127.0.0.1`, local port `25565` ●●○.
+   For Valheim later: UDP, `127.0.0.1:2456` (and 2457). Friends connect to the address playit shows.
+4. Test from outside (phone hotspot) and note the ping. The free plan routes through playit's global anycast
+   network, so the ping depends on which relay is used; compare it with the LAN and other servers ●●○.
+5. Some providers block the free playit addresses ●○○.
+
+The agent restarts with Docker after every boot (`restart: unless-stopped`), so the tunnel is back as soon as the
+server is. Incoming players still count for the idle check (they arrive at port 25565 on the host) ●●○.
+
+## 2 · Own VPS + WireGuard (prepared)
+
+On hold ([ADR 0010](adr/0010-playit-for-now.md)): Oracle's sign-up needs a credit card or a debit card that works
+like one (Visa Debit, Debit Mastercard); PIN-only cards such as V PAY or girocard are not accepted. The roles work
+with any Ubuntu/Debian VPS, e.g. **Azure for Students** (no card): there the user is the one chosen at creation,
+e.g. `ansible_user=azureuser`, and the ports are opened in the VM's network security group instead of a security list.
 
 ```
 Friend ──25565/tcp──▶ VPS, public IP ──WireGuard tunnel──▶ homelab 10.8.0.2:25565 ──▶ Docker: mc
@@ -35,7 +67,7 @@ Friend ──25565/tcp──▶ VPS, public IP ──WireGuard tunnel──▶ h
 - All players appear as `10.8.0.1`. The whitelist works by name, IP bans do not.
 - When the homelab is off, friends get "connection refused" or a timeout.
 
-### A · Create the VPS (once, in the Oracle Cloud console)
+### A · Create the VPS (once, here: Oracle Cloud console)
 
 Menu names may differ slightly ●●○.
 
@@ -82,16 +114,6 @@ Compare the ping in the tab list with the LAN ping and note both in the README.
 - Later: a domain (free, e.g. deSEC `dedyn.io`) with an A record to the VPS, and an SRV record
   (`_minecraft._tcp`) if the server should be reachable under a name without its own A record or on another port.
   The PROXY protocol would let the server see real player IPs (needs an extra mod on Fabric ●○○).
-
-## 2 · playit.gg (fallback)
-
-The tunnel is opened from the server to the outside, so no port is open on the router.
-
-1. Account on playit.gg → *Add agent → Docker*, copy the secret key.
-2. `cp stacks/playit/.env.example stacks/playit/.env`, paste the key, `make up STACK=playit`.
-3. In the playit dashboard create a tunnel: *Minecraft Java* → `127.0.0.1:25565`, or UDP → `127.0.0.1:2456`
-   for Valheim. Friends connect to the address playit shows.
-4. Some providers block the free playit addresses ●○○.
 
 ## 3 · Port forwarding + DynDNS
 
