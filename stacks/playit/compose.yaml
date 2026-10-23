@@ -1,0 +1,14 @@
+# Optional: playit.gg tunnel so friends can join game servers without port
+# forwarding (works behind CGNAT / DS-Lite). See docs/04-remote-access.md.
+name: playit
+
+services:
+  playit:
+    # TODO: pin a version tag once the tunnel is in use.
+    image: playitcloud/playit:latest
+    container_name: playit
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      SECRET_KEY: ${PLAYIT_SECRET_KEY:?set PLAYIT_SECRET_KEY in stacks/playit/.env}
+    mem_limit: 128m

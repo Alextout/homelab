@@ -1,0 +1,33 @@
+# Lightweight monitoring: CPU, RAM, disk, temperatures and per-container stats.
+# Docs: https://beszel.dev
+name: monitoring
+
+services:
+  beszel:
+    image: henrygd/beszel:0.21.0
+    container_name: beszel
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      APP_URL: ${BESZEL_APP_URL:-http://homelab:8090}
+    volumes:
+      - ${APPDATA_ROOT:-/srv/appdata}/beszel/data:/beszel_data
+      - ${APPDATA_ROOT:-/srv/appdata}/beszel/socket:/beszel_socket
+    mem_limit: 256m
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.0
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://localhost:8090
+      # Copy both values from "Add system" in the Beszel web UI after the first login.
+      TOKEN: ${BESZEL_TOKEN:-}
+      KEY: ${BESZEL_KEY:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${APPDATA_ROOT:-/srv/appdata}/beszel/socket:/beszel_socket
+    mem_limit: 128m

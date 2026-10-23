@@ -1,0 +1,76 @@
+# Minecraft Java server (Paper) with automatic, versioned world backups.
+# Image docs: https://docker-minecraft-server.readthedocs.io
+# Game servers run one at a time: start it with `make play GAME=minecraft`.
+name: minecraft
+
+services:
+  mc:
+    # Pinned release + Java 25. For old modpacks (e.g. Forge 1.20.1) switch to a java17 tag.
+    image: itzg/minecraft-server:2026.10.0-java25
+    container_name: mc
+    restart: unless-stopped
+    # Give the server time to save the world when the host powers off.
+    stop_grace_period: 1m
+    tty: true
+    stdin_open: true
+    ports:
+      - "25565:25565"
+      # Bedrock players via Geyser (see MC_MODRINTH_PROJECTS in .env.example):
+      # - "19132:19132/udp"
+    environment:
+      EULA: "TRUE" # by starting the server you accept https://aka.ms/MinecraftEULA
+      TYPE: PAPER
+      VERSION: ${MC_VERSION:-LATEST}
+      MEMORY: ${MC_MEMORY:-6G}
+      USE_AIKAR_FLAGS: "true"
+      TZ: ${TZ:-Europe/Berlin}
+      MOTD: ${MC_MOTD:-Homelab Minecraft}
+      DIFFICULTY: ${MC_DIFFICULTY:-normal}
+      MAX_PLAYERS: ${MC_MAX_PLAYERS:-6}
+      VIEW_DISTANCE: ${MC_VIEW_DISTANCE:-10}
+      SIMULATION_DISTANCE: ${MC_SIMULATION_DISTANCE:-8}
+      ONLINE_MODE: "TRUE"
+      # Friends-only: nobody can join until they are on the whitelist.
+      ENABLE_WHITELIST: "true"
+      ENFORCE_WHITELIST: "true"
+      WHITELIST: ${MC_WHITELIST:-}
+      OPS: ${MC_OPS:-}
+      # Native pause (Minecraft 1.21.2+): stop ticking when nobody is online. Replaces the
+      # image's older ENABLE_AUTOPAUSE, which the image docs no longer recommend.
+      PAUSE_WHEN_EMPTY_SECONDS: ${MC_PAUSE_WHEN_EMPTY_SECONDS:-300}
+      # Plugins from Modrinth, downloaded at startup. Chunky = world pre-generation.
+      # spark (profiling, /spark tps) is already bundled with Paper.
+      MODRINTH_PROJECTS: ${MC_MODRINTH_PROJECTS:-chunky}
+      RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD in stacks/minecraft/.env}
+    volumes:
+      - ${APPDATA_ROOT:-/srv/appdata}/minecraft:/data
+    # Heap (MEMORY) + ~25 % JVM overhead.
+    mem_limit: ${MC_MEM_LIMIT:-8g}
+
+  backup:
+    image: itzg/mc-backup:2026.10.1
+    container_name: mc-backup
+    # Fixed hostname: restic groups snapshots by host.
+    hostname: minecraft
+    restart: unless-stopped
+    depends_on:
+      mc:
+        condition: service_healthy
+    environment:
+      BACKUP_METHOD: restic
+      # Local restic repository on the HDD, initialized automatically on first run.
+      RESTIC_REPOSITORY: /backups
+      RESTIC_PASSWORD: ${MC_RESTIC_PASSWORD:?set MC_RESTIC_PASSWORD in stacks/minecraft/.env}
+      PRUNE_RESTIC_RETENTION: ${MC_BACKUP_RETENTION:---keep-daily 7 --keep-weekly 4}
+      RCON_HOST: mc
+      RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD in stacks/minecraft/.env}
+      BACKUP_INTERVAL: ${MC_BACKUP_INTERVAL:-2h}
+      INITIAL_DELAY: 5m
+      # No players online -> nothing changed -> skip the backup.
+      PAUSE_IF_NO_PLAYERS: "true"
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ${APPDATA_ROOT:-/srv/appdata}/minecraft:/data:ro
+      # Backups go to the *other* disk (HDD), not next to the world on the SSD.
+      - ${BACKUP_ROOT:-/srv/storage/backups}/minecraft:/backups
+    mem_limit: 256m

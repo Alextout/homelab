@@ -1,0 +1,10 @@
+---
+- name: Provision the homelab server
+  hosts: homelab
+  become: true
+  roles:
+    - base
+    - docker
+    - storage
+    - backup
+    - power

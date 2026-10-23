@@ -1,0 +1,78 @@
+---
+- name: Upgrade installed packages
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: dist # on Debian stable this only brings point-release updates
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ homelab_base_packages }}"
+    state: present
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ homelab_timezone }}"
+
+- name: Set hostname
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Enable automatic security updates (also run after boot, timers are persistent)
+  ansible.builtin.copy:
+    src: 20auto-upgrades
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+
+- name: Create journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Cap journald disk usage
+  ansible.builtin.copy:
+    src: journald-size.conf
+    dest: /etc/systemd/journald.conf.d/10-size.conf
+    mode: "0644"
+  notify: Restart journald
+
+# --- SSH hardening -----------------------------------------------------------
+
+- name: Check that an SSH key is installed before password login is disabled
+  ansible.builtin.stat:
+    path: "/home/{{ homelab_user }}/.ssh/authorized_keys"
+  register: base_authorized_keys
+
+- name: Refuse to lock you out
+  ansible.builtin.assert:
+    that: base_authorized_keys.stat.exists and base_authorized_keys.stat.size > 0
+    fail_msg: "No SSH key for {{ homelab_user }}. Run `ssh-copy-id {{ homelab_user }}@{{ ansible_host }}` first."
+
+- name: Key-only SSH login, no root login
+  ansible.builtin.copy:
+    src: sshd-homelab.conf
+    dest: /etc/ssh/sshd_config.d/10-homelab.conf
+    mode: "0644"
+  notify: Restart ssh
+
+- name: Validate the full sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+# --- Firewall ----------------------------------------------------------------
+# Note: ports published by Docker bypass ufw (docs/adr/0006-remote-access.md).
+
+- name: Allow SSH from the LAN
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    from_ip: "{{ homelab_lan_subnet }}"
+    comment: ssh from lan
+
+- name: Enable ufw, deny everything else incoming
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    policy: deny

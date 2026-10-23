@@ -1,0 +1,79 @@
+---
+# Versioned host backups with restic (docs/adr/0007-backups-restic.md).
+# Minecraft is not covered here: mc-backup pauses saving and writes its own restic repo.
+
+- name: Install restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Create /etc/homelab
+  ansible.builtin.file:
+    path: /etc/homelab
+    state: directory
+    mode: "0755"
+
+# The password never leaves the server and is not in Git. Losing it = losing the backups,
+# so copy it into your password manager: `sudo cat /etc/homelab/restic-password`.
+- name: Generate the repository password once
+  ansible.builtin.shell: |
+    set -o pipefail
+    umask 077
+    head -c 32 /dev/urandom | base64 > /etc/homelab/restic-password
+  args:
+    executable: /bin/bash
+    creates: /etc/homelab/restic-password
+
+- name: Write backup configuration
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/homelab/{{ item.dest }}"
+    mode: "0600"
+  loop:
+    - { src: backup.conf.j2, dest: backup.conf }
+    - { src: backup-excludes.j2, dest: backup-excludes }
+
+- name: Check whether the restic repository exists
+  ansible.builtin.command: restic cat config
+  environment:
+    RESTIC_REPOSITORY: "{{ homelab_backup_repository }}"
+    RESTIC_PASSWORD_FILE: /etc/homelab/restic-password
+  register: backup_repo_check
+  changed_when: false
+  failed_when: false
+
+- name: Initialize the restic repository
+  ansible.builtin.command: restic init
+  environment:
+    RESTIC_REPOSITORY: "{{ homelab_backup_repository }}"
+    RESTIC_PASSWORD_FILE: /etc/homelab/restic-password
+  when: backup_repo_check.rc != 0
+  changed_when: true
+
+- name: Install the backup and export scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
+    mode: "0755"
+  loop:
+    - homelab-backup
+    - homelab-backup-export
+
+- name: Install the backup service
+  ansible.builtin.template:
+    src: homelab-backup.service.j2
+    dest: /etc/systemd/system/homelab-backup.service
+    mode: "0644"
+
+- name: Install the backup timer
+  ansible.builtin.copy:
+    src: homelab-backup.timer
+    dest: /etc/systemd/system/homelab-backup.timer
+    mode: "0644"
+
+- name: Enable the daily backup (catches up after boot if the server was off)
+  ansible.builtin.systemd_service:
+    name: homelab-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

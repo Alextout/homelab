@@ -1,0 +1,20 @@
+# Network share (SMB) for the home network. Never forward port 445 on the router.
+# Image docs: https://github.com/dockur/samba
+name: nas
+
+services:
+  samba:
+    image: dockurr/samba:4.23.10
+    container_name: samba
+    restart: unless-stopped
+    ports:
+      - "445:445"
+    environment:
+      NAME: ${SMB_SHARE_NAME:-nas}
+      USER: ${SMB_USER:?set SMB_USER in stacks/nas/.env}
+      PASS: ${SMB_PASS:?set SMB_PASS in stacks/nas/.env}
+      UID: ${PUID:-1000}
+      GID: ${PGID:-1000}
+    volumes:
+      - ${STORAGE_ROOT:-/srv/storage}/nas:/shared
+    mem_limit: 256m

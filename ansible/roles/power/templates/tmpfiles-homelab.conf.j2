@@ -1,0 +1,5 @@
+# Managed by Ansible (homelab/power).
+# /run/homelab: cleared on every boot (keep-awake flag, idle timer state)
+# /var/lib/homelab: persistent (play-phase flag)
+d /run/homelab 0775 root {{ homelab_user }} -
+d /var/lib/homelab 0775 root {{ homelab_user }} -

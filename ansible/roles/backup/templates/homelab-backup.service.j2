@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up container state with restic
+After=local-fs.target docker.service
+RequiresMountsFor={{ homelab_storage_root }}
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup
+Nice=10
+IOSchedulingClass=idle

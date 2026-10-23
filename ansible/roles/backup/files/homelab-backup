@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# homelab-backup: versioned backup of container state with restic, then apply retention.
+# Started by homelab-backup.timer (daily, catches up after boot) or `make backup`.
+set -euo pipefail
+
+CONFIG=${HOMELAB_BACKUP_CONFIG:-/etc/homelab/backup.conf}
+# shellcheck source=/dev/null
+source "$CONFIG"
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE
+
+read -r -a configured_paths <<< "$BACKUP_PATHS"
+read -r -a retention <<< "$BACKUP_RETENTION"
+
+paths=()
+for path in "${configured_paths[@]}"; do
+  if [[ -e $path ]]; then
+    paths+=("$path")
+  else
+    echo "skipping missing path: $path"
+  fi
+done
+
+if (( ${#paths[@]} == 0 )); then
+  echo "nothing to back up"
+  exit 0
+fi
+
+restic backup --tag homelab --exclude-file /etc/homelab/backup-excludes "${paths[@]}"
+restic forget --tag homelab --prune "${retention[@]}"
+restic check

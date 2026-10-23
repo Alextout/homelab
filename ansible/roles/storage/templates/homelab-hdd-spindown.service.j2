@@ -1,0 +1,11 @@
+[Unit]
+Description=Spin down the data HDD after inactivity
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/sbin/hdparm -S {{ homelab_data_disk_spindown }} /dev/disk/by-id/{{ homelab_data_disk_by_id }}
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+# Managed by Ansible (homelab/backup), change ansible/group_vars/all.yml instead.
+RESTIC_REPOSITORY="{{ homelab_backup_repository }}"
+RESTIC_PASSWORD_FILE=/etc/homelab/restic-password
+BACKUP_PATHS="{{ homelab_backup_paths | join(' ') }}"
+BACKUP_RETENTION="{{ homelab_backup_retention }}"
+# Copied to the desktop by `make fetch-backups`
+EXPORT_PATHS="{{ homelab_storage_root }}/backups {{ homelab_backup_repository }}"

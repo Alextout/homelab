@@ -1,0 +1,13 @@
+# Secrets and machine-specific config: never commit these.
+.env
+.homelab.env
+ansible/inventory.ini
+
+# Ansible
+*.retry
+ansible/collections/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily restic backup of the homelab
+
+[Timer]
+OnCalendar=daily
+# The server is usually off at midnight: run at the next boot instead.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

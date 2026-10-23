@@ -1,0 +1,2 @@
+---
+docker_distro: "{{ ansible_facts['distribution'] | lower }}" # debian | ubuntu

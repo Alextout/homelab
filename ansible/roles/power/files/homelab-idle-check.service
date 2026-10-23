@@ -1,0 +1,7 @@
+[Unit]
+Description=Power off the homelab when nobody is using it
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-idle-check

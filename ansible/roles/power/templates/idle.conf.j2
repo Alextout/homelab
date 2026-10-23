@@ -1,0 +1,5 @@
+# Managed by Ansible (homelab/power), change ansible/group_vars/all.yml instead.
+IDLE_MINUTES={{ homelab_idle_minutes }}
+MIN_UPTIME_MINUTES={{ homelab_idle_min_uptime_minutes }}
+TCP_PORTS="{{ homelab_idle_tcp_ports | join(' ') }}"
+UDP_PORTS="{{ homelab_idle_udp_ports | join(' ') }}"

@@ -1,0 +1,3 @@
+# Managed by Ansible (homelab/power). Lets `make shutdown`, `make status`, `make backup` and
+# `make fetch-backups` work without a password. Only these exact commands are allowed.
+{{ homelab_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/local/sbin/homelab-idle-check --dry-run, /usr/bin/systemctl start homelab-backup.service, /usr/local/sbin/homelab-backup-export

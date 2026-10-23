@@ -1,0 +1,64 @@
+---
+# Disk layout (docs/adr/0005-storage-layout.md):
+#   SSD  /             OS, Docker, /opt/homelab (compose files), /srv/appdata (container state)
+#   HDD  /srv/storage  nas/ (SMB share) and backups/ (game world backups)
+
+- name: Mount the data disk (nofail = still boots if the HDD dies)
+  ansible.posix.mount:
+    path: "{{ homelab_storage_root }}"
+    src: "UUID={{ homelab_data_disk_uuid }}"
+    fstype: "{{ homelab_data_disk_fstype }}"
+    opts: defaults,noatime,nofail
+    state: mounted
+  when: homelab_data_disk_uuid | length > 0
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ homelab_user }}"
+    group: "{{ homelab_user }}"
+    mode: "0755"
+  loop:
+    - "{{ homelab_root }}"
+    - "{{ homelab_root }}/stacks"
+    - "{{ homelab_appdata_root }}"
+    - "{{ homelab_storage_root }}"
+    - "{{ homelab_storage_root }}/nas"
+    - "{{ homelab_storage_root }}/backups"
+
+# Distroless "nonroot" images run as UID 65532 and cannot write to a root-owned bind mount.
+- name: Create the chat app data directory for the nonroot container user
+  ansible.builtin.file:
+    path: "{{ homelab_appdata_root }}/chatapp"
+    state: directory
+    owner: "65532"
+    group: "65532"
+    mode: "0750"
+
+- name: Spin the data HDD down when unused
+  when: homelab_data_disk_by_id | length > 0
+  block:
+    - name: Install hdparm
+      ansible.builtin.apt:
+        name: hdparm
+        state: present
+
+    - name: Install the spindown unit
+      ansible.builtin.template:
+        src: homelab-hdd-spindown.service.j2
+        dest: /etc/systemd/system/homelab-hdd-spindown.service
+        mode: "0644"
+
+    - name: Apply the spindown timeout at every boot
+      ansible.builtin.systemd_service:
+        name: homelab-hdd-spindown.service
+        enabled: true
+        state: started
+        daemon_reload: true
+
+- name: Enable SMART disk health monitoring
+  ansible.builtin.systemd_service:
+    name: smartmontools
+    enabled: true
+    state: started

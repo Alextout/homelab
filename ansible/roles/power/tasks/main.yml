@@ -1,0 +1,76 @@
+---
+# On-demand power (docs/adr/0003-on-demand-power.md):
+# woken by a magic packet from the desktop, powers itself off when idle.
+
+- name: Install ethtool and conntrack
+  ansible.builtin.apt:
+    name:
+      - ethtool
+      - conntrack
+    state: present
+
+# --- Wake-on-LAN -------------------------------------------------------------
+# Also needs BIOS settings, see docs/01-hardware.md.
+
+- name: Install the Wake-on-LAN unit
+  ansible.builtin.copy:
+    src: wol@.service
+    dest: /etc/systemd/system/wol@.service
+    mode: "0644"
+
+- name: Enable Wake-on-LAN on {{ homelab_wol_interface }}
+  ansible.builtin.systemd_service:
+    name: "wol@{{ homelab_wol_interface }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# --- Idle shutdown -----------------------------------------------------------
+
+- name: Create /etc/homelab
+  ansible.builtin.file:
+    path: /etc/homelab
+    state: directory
+    mode: "0755"
+
+- name: Write idle-check configuration
+  ansible.builtin.template:
+    src: idle.conf.j2
+    dest: /etc/homelab/idle.conf
+    mode: "0644"
+
+- name: Install the idle-check script
+  ansible.builtin.copy:
+    src: homelab-idle-check
+    dest: /usr/local/sbin/homelab-idle-check
+    mode: "0755"
+
+- name: Install the idle-check service and timer
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - homelab-idle-check.service
+    - homelab-idle-check.timer
+
+- name: Create /run/homelab on every boot
+  ansible.builtin.template:
+    src: tmpfiles-homelab.conf.j2
+    dest: /etc/tmpfiles.d/homelab.conf
+    mode: "0644"
+  notify: Apply tmpfiles
+
+- name: Allow passwordless poweroff and status check for {{ homelab_user }}
+  ansible.builtin.template:
+    src: sudoers-homelab.j2
+    dest: /etc/sudoers.d/homelab
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Enable or disable the idle-check timer
+  ansible.builtin.systemd_service:
+    name: homelab-idle-check.timer
+    enabled: "{{ homelab_idle_shutdown_enabled }}"
+    state: "{{ 'started' if homelab_idle_shutdown_enabled else 'stopped' }}"
+    daemon_reload: true

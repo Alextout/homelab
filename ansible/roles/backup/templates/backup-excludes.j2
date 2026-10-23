@@ -1,0 +1,4 @@
+# Managed by Ansible (homelab/backup). One restic exclude pattern per line.
+{% for path in homelab_backup_excludes %}
+{{ path }}
+{% endfor %}

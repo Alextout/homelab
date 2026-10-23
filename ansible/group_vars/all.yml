@@ -1,0 +1,54 @@
+---
+# Everything machine-specific lives here. Adjust before the first `make provision`.
+# Works on Debian 13 and Ubuntu Server LTS (docs/adr/0001-debian-minimal.md).
+
+homelab_user: "{{ ansible_user }}"
+homelab_timezone: Europe/Berlin
+# Home network (Fritz!Box default is 192.168.178.0/24). SSH is only allowed from here.
+homelab_lan_subnet: 192.168.178.0/24
+
+# Paths on the server
+homelab_root: /opt/homelab # compose files, synced from the desktop by `make deploy`
+homelab_appdata_root: /srv/appdata # container state on the SSD (worlds, databases)
+homelab_storage_root: /srv/storage # mount point of the data HDD (NAS share + backups)
+
+# Data disk (HDD). Get the UUID with `sudo blkid` after formatting it (docs/02-install.md).
+# Leave empty if there is only one disk; /srv/storage is then a normal directory.
+homelab_data_disk_uuid: ""
+homelab_data_disk_fstype: ext4
+# Spin the HDD down when unused: name from `ls /dev/disk/by-id/` (e.g. ata-ST500DM002-...), empty = off.
+homelab_data_disk_by_id: ""
+homelab_data_disk_spindown: 241 # hdparm -S value, 241 = 30 minutes
+
+# Power management (docs/adr/0003-on-demand-power.md)
+homelab_wol_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+homelab_idle_shutdown_enabled: true
+homelab_idle_minutes: 30
+homelab_idle_min_uptime_minutes: 20
+# A connection on one of these ports keeps the server awake.
+homelab_idle_tcp_ports: [22, 445, 8080, 25565]
+homelab_idle_udp_ports: [2456]
+
+# Host backups with restic (docs/adr/0007-backups-restic.md)
+homelab_backup_repository: "{{ homelab_storage_root }}/restic-host"
+homelab_backup_paths:
+  - "{{ homelab_appdata_root }}"
+  - "{{ homelab_storage_root }}/backups/valheim"
+homelab_backup_excludes:
+  - "{{ homelab_appdata_root }}/minecraft" # backed up consistently by mc-backup (restic, own repo)
+  - "{{ homelab_appdata_root }}/valheim/server" # game binaries, re-downloadable
+homelab_backup_retention: "--keep-daily 7 --keep-weekly 4"
+
+homelab_base_packages:
+  - ca-certificates
+  - curl
+  - git
+  - htop
+  - ncdu
+  - python3-debian # needed by ansible.builtin.deb822_repository
+  - rsync
+  - lm-sensors
+  - smartmontools
+  - stress-ng
+  - unattended-upgrades
+  - ufw

@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Opens a pull request when a pinned container image has a new version.
+  - package-ecosystem: docker-compose
+    directories:
+      - "/stacks/*"
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

@@ -1,0 +1,37 @@
+# Go backend of the chat app. The image is built and pushed to GHCR by the
+# chat-app repository's GitHub Actions workflow (see docs/examples/chat-app/).
+name: chatapp
+
+services:
+  backend:
+    image: ghcr.io/${GITHUB_USER:?set GITHUB_USER in stacks/chatapp/.env}/chat-app:${CHATAPP_TAG:-latest}
+    container_name: chatapp
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+    volumes:
+      # Must be writable by the image's user (distroless "nonroot" = UID 65532).
+      - ${APPDATA_ROOT:-/srv/appdata}/chatapp:/data
+    # Hardening: read-only root filesystem, no Linux capabilities, no privilege escalation.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+
+  # Uncomment if the backend needs a real database instead of SQLite/files.
+  # db:
+  #   image: postgres:18-alpine
+  #   container_name: chatapp-db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: chat
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+  #     POSTGRES_DB: chat
+  #   volumes:
+  #     - ${APPDATA_ROOT:-/srv/appdata}/chatapp-db:/var/lib/postgresql
+  #   mem_limit: 512m

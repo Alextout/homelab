@@ -1,0 +1,36 @@
+# Valheim dedicated server.
+# Image docs: https://github.com/community-valheim-tools/valheim-server-docker
+# (formerly lloesche/valheim-server, the project moved to this organisation and to GHCR).
+# Game servers run one at a time: start it with `make play GAME=valheim`.
+name: valheim
+
+services:
+  valheim:
+    image: ghcr.io/community-valheim-tools/valheim-server:1.4.0
+    container_name: valheim
+    restart: unless-stopped
+    cap_add:
+      - sys_nice
+    stop_grace_period: 2m
+    ports:
+      - "2456-2457:2456-2457/udp"
+      # Only needed with VALHEIM_CROSSPLAY=true (Xbox / Game Pass players) and some mods:
+      # - "2458:2458/udp"
+    environment:
+      CROSSPLAY: ${VALHEIM_CROSSPLAY:-false}
+      SERVER_NAME: ${VALHEIM_SERVER_NAME:-Homelab Valheim}
+      WORLD_NAME: ${VALHEIM_WORLD_NAME:-Dedicated}
+      # At least 5 characters and must not appear in the server name.
+      SERVER_PASS: ${VALHEIM_SERVER_PASS:?set VALHEIM_SERVER_PASS in stacks/valheim/.env}
+      # false = not listed in the in-game server browser, friends join via address.
+      SERVER_PUBLIC: ${VALHEIM_PUBLIC:-false}
+      TZ: ${TZ:-Europe/Berlin}
+      BACKUPS_DIRECTORY: /backups
+      BACKUPS_MAX_AGE: ${VALHEIM_BACKUP_KEEP_DAYS:-7}
+      BACKUPS_IF_IDLE: "false"
+    volumes:
+      - ${APPDATA_ROOT:-/srv/appdata}/valheim/config:/config
+      # Server binaries + SteamCMD cache (~1 GB), avoids re-downloading on every start.
+      - ${APPDATA_ROOT:-/srv/appdata}/valheim/server:/opt/valheim
+      - ${BACKUP_ROOT:-/srv/storage/backups}/valheim:/backups
+    mem_limit: ${VALHEIM_MEM_LIMIT:-8g}

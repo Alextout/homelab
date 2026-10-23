@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# homelab-backup-export: write all backup repositories as one tar stream to stdout.
+# Used by `make fetch-backups` to keep a copy on the desktop (second disk, 3-2-1 rule).
+# The restic repositories are encrypted, so the copy is safe to store anywhere.
+set -euo pipefail
+
+CONFIG=${HOMELAB_BACKUP_CONFIG:-/etc/homelab/backup.conf}
+# shellcheck source=/dev/null
+source "$CONFIG"
+
+if systemctl is-active --quiet homelab-backup.service 2>/dev/null; then
+  echo "homelab-backup is running, try again when it has finished" >&2
+  exit 1
+fi
+
+read -r -a paths_to_export <<< "${EXPORT_PATHS:?EXPORT_PATHS missing in backup.conf}"
+
+existing=()
+for path in "${paths_to_export[@]}"; do
+  if [[ -e $path ]]; then
+    existing+=("${path#/}")
+  fi
+done
+
+if (( ${#existing[@]} == 0 )); then
+  echo "no backup repositories found" >&2
+  exit 1
+fi
+
+exec tar -C / -cf - "${existing[@]}"

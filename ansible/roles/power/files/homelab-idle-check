@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# homelab-idle-check: power the server off after it has been idle for a while.
+#
+# The server is "busy" if any of these is true:
+#   - it booted less than MIN_UPTIME_MINUTES ago
+#   - a play phase is active (`make phase-start`, survives reboots)
+#   - the keep-awake flag exists (`make stay-awake`, cleared on reboot)
+#   - the restic backup is running
+#   - a TCP connection is established on one of TCP_PORTS
+#   - a UDP flow is active on one of UDP_PORTS (connection tracking, ~2 min window)
+#
+# Connections to Docker-published ports are DNAT'ed into the container network
+# namespace and do not show up in `ss` on the host, so conntrack is the primary
+# source; `ss` additionally covers services listening on the host itself.
+#
+# Run by homelab-idle-check.timer every 5 minutes. `--dry-run` only reports.
+set -euo pipefail
+
+CONFIG=/etc/homelab/idle.conf
+if [[ -r $CONFIG ]]; then
+  # shellcheck source=/dev/null
+  source "$CONFIG"
+fi
+
+IDLE_MINUTES=${IDLE_MINUTES:-30}
+MIN_UPTIME_MINUTES=${MIN_UPTIME_MINUTES:-20}
+TCP_PORTS=${TCP_PORTS:-"22 445 25565"}
+UDP_PORTS=${UDP_PORTS:-"2456"}
+STATE_DIR=${STATE_DIR:-/run/homelab}
+PERSISTENT_DIR=${PERSISTENT_DIR:-/var/lib/homelab}
+KEEP_AWAKE_FILE="$STATE_DIR/keep-awake"
+PLAY_PHASE_FILE="$PERSISTENT_DIR/play-phase"
+IDLE_SINCE_FILE="$STATE_DIR/idle-since"
+
+dry_run=false
+if [[ ${1:-} == "--dry-run" ]]; then
+  dry_run=true
+fi
+
+busy=()
+
+count_conntrack() { # proto port [state]
+  local args=(-L -p "$1" --dport "$2")
+  if [[ -n ${3:-} ]]; then
+    args+=(--state "$3")
+  fi
+  { conntrack "${args[@]}" 2>/dev/null || true; } | wc -l
+}
+
+count_ss_tcp() { # port
+  { ss -Htn state established "( sport = :$1 )" 2>/dev/null || true; } | wc -l
+}
+
+uptime_minutes=$(( $(cut -d. -f1 /proc/uptime) / 60 ))
+if (( uptime_minutes < MIN_UPTIME_MINUTES )); then
+  busy+=("uptime ${uptime_minutes}m < ${MIN_UPTIME_MINUTES}m")
+fi
+
+if [[ -e $PLAY_PHASE_FILE ]]; then
+  busy+=("play phase since $(date -r "$PLAY_PHASE_FILE" +%F)")
+fi
+
+if [[ -e $KEEP_AWAKE_FILE ]]; then
+  busy+=("keep-awake flag")
+fi
+
+if systemctl is-active --quiet homelab-backup.service 2>/dev/null; then
+  busy+=("backup running")
+fi
+
+for port in $TCP_PORTS; do
+  n=$(( $(count_conntrack tcp "$port" ESTABLISHED) + $(count_ss_tcp "$port") ))
+  if (( n > 0 )); then
+    busy+=("tcp/$port: $n")
+  fi
+done
+
+for port in $UDP_PORTS; do
+  n=$(count_conntrack udp "$port")
+  if (( n > 0 )); then
+    busy+=("udp/$port: $n")
+  fi
+done
+
+now=$(date +%s)
+
+if (( ${#busy[@]} > 0 )); then
+  echo "busy: $(IFS=';'; echo "${busy[*]}")"
+  if ! $dry_run; then
+    rm -f "$IDLE_SINCE_FILE"
+  fi
+  exit 0
+fi
+
+if [[ -f $IDLE_SINCE_FILE ]]; then
+  idle_since=$(<"$IDLE_SINCE_FILE")
+else
+  idle_since=$now
+  if ! $dry_run; then
+    mkdir -p "$STATE_DIR"
+    echo "$now" > "$IDLE_SINCE_FILE"
+  fi
+fi
+
+idle_minutes=$(( (now - idle_since) / 60 ))
+
+if (( idle_minutes >= IDLE_MINUTES )); then
+  if $dry_run; then
+    echo "idle for ${idle_minutes}m, would power off now"
+  else
+    echo "idle for ${idle_minutes}m >= ${IDLE_MINUTES}m, powering off"
+    systemctl poweroff
+  fi
+else
+  echo "idle for ${idle_minutes}m (power-off at ${IDLE_MINUTES}m)"
+fi
