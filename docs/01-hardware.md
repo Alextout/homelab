@@ -14,7 +14,7 @@
 | CPU | Core i3 (stock) → **Core i7-4770**, sSpec SR149, 4C/8T, 84 W | bought used for 20 € incl. a spare AVC cooler |
 | CPU cooler | HP 711578-002 with heat pipes | keep it, see step 3 |
 | RAM | 4 GB (stock) → **Kingston HyperX Fury HX318C10FBK2/16**, 2 × 8 GB DDR3-1866 CL10, 1.5 V | installed in DIMM1 + DIMM3, runs at 1600 MHz dual channel |
-| Storage | Seagate Barracuda 500 GB HDD (ST500DM002, ≈ 2015) | system disk for now; SMART 2026-10-23: PASSED, 40 reallocated sectors, 0 pending → SSD soon |
+| Storage | Seagate Barracuda 500 GB HDD (ST500DM002, ≈ 2015) | system disk for now; SMART 2026-10-23: PASSED, 40 reallocated sectors, 0 pending, extended self-test without error → SSD soon |
 | Optical | HP slim DVD writer | can make room for an SSD caddy later |
 | SATA ports | 4 ●●○ | no M.2 slot |
 | Network | Intel I217-LM, 1 GbE | supports Wake-on-LAN |
