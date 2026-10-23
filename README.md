@@ -117,7 +117,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 **Phase 1 · Base system**
 - [x] Debian 13.7 netinst on the HDD (idle RAM after install: ~425 MB)
 - [x] SSH key login, fixed IP (DHCP reservation)
-- [ ] `make provision` (ufw, unattended-upgrades, Docker)
+- [x] `make provision` (ufw, unattended-upgrades, Docker)
 - [ ] Wake-on-LAN + idle shutdown tested; power draw measured idle and under load
 
 **Phase 2 · Minecraft**
