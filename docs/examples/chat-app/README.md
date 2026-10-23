@@ -1,6 +1,6 @@
 # Deploying the chat app to the homelab
 
-The chat app ([separate repository](https://github.com/your-github-user/chat-app)) is deployed as a container image:
+The chat app ([separate repository](https://github.com/Alextout/chat-app)) is deployed as a container image:
 
 ```
 git push ──► GitHub Actions builds image ──► ghcr.io/<user>/chat-app ──► make update STACK=chatapp

@@ -1,6 +1,6 @@
 # homelab
 
-![CI](https://github.com/your-github-user/homelab/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Alextout/homelab/actions/workflows/ci.yml/badge.svg)
 
 An on-demand home server built from a refurbished 2013 office PC: NAS, Minecraft and Valheim servers and a hosting
 target for my own apps, fully defined as code and controlled over SSH from my desktop.
