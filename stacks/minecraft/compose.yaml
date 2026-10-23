@@ -30,6 +30,12 @@ services:
       USE_AIKAR_FLAGS: "true"
       TZ: ${TZ:-Europe/Berlin}
       MOTD: ${MC_MOTD:-Homelab Minecraft}
+      # World folder in /data. A new name creates a new world, the old one stays on disk (docs/06-minecraft.md).
+      LEVEL: ${MC_LEVEL:-world}
+      # Only used when a world is created. Empty = random seed.
+      SEED: ${MC_SEED:-}
+      MODE: ${MC_MODE:-survival}
+      PVP: ${MC_PVP:-true}
       DIFFICULTY: ${MC_DIFFICULTY:-normal}
       MAX_PLAYERS: ${MC_MAX_PLAYERS:-6}
       VIEW_DISTANCE: ${MC_VIEW_DISTANCE:-10}

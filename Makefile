@@ -19,7 +19,7 @@ compose = ssh $(HOST) 'cd $(REMOTE)/stacks/$(or $(2),$(STACK)) && docker compose
 .DEFAULT_GOAL := help
 .PHONY: help wake shutdown stay-awake allow-sleep status ssh provision deploy \
         up down restart logs pull update ps mc play phase-start phase-end backup fetch-backups \
-        gateway tunnel lint check-stack
+        mc-list mc-add mc-remove mc-backup mc-snapshots check-name gateway tunnel lint check-stack
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -111,6 +111,27 @@ fetch-backups: ## Copy all (encrypted) backup repositories to this desktop
 
 mc: ## Minecraft console command (make mc CMD="list")
 	ssh $(HOST) 'docker exec mc rcon-cli $(CMD)'
+
+# --- Minecraft shortcuts (docs/06-minecraft.md) ------------------------------
+# Minecraft Java names: 3-16 letters, digits or underscores. Checked before anything is sent over SSH;
+# NAME is read from the environment (make exports command-line variables), so quotes cannot break out.
+check-name:
+	@printf '%s' "$$NAME" | grep -Eqx '[A-Za-z0-9_]{3,16}' || { echo "Usage: make $(firstword $(MAKECMDGOALS)) NAME=<Minecraft name>"; exit 1; }
+
+mc-list: ## Who is online, and who is on the whitelist
+	@ssh $(HOST) 'docker exec mc rcon-cli list; docker exec mc rcon-cli whitelist list'
+
+mc-add: check-name ## Put a player on the whitelist (make mc-add NAME=Steve)
+	ssh $(HOST) 'docker exec mc rcon-cli whitelist add $(NAME)'
+
+mc-remove: check-name ## Remove a player from the whitelist (also delete the name from MC_WHITELIST)
+	ssh $(HOST) 'docker exec mc rcon-cli whitelist remove $(NAME)'
+
+mc-backup: ## Back up the Minecraft world now (restic, mc-backup container)
+	ssh $(HOST) 'docker exec mc-backup backup now'
+
+mc-snapshots: ## List the Minecraft world backups
+	ssh $(HOST) 'docker exec mc-backup restic snapshots'
 
 # --- Gateway for friends (VPS + WireGuard, docs/04-remote-access.md) ---------
 
