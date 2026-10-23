@@ -48,7 +48,7 @@ Minecraft servers.
 The actual routing project: a small VPS in Germany gets the public address, the homelab keeps a WireGuard tunnel
 open to it, and `nftables` on the VPS forwards only the game ports through the tunnel. At home no port is open.
 Extras: a domain with an SRV record (`_minecraft._tcp`), so friends do not need a port number, and the PROXY
-protocol so Paper sees the real player IPs. WireGuard keys go into `.env`/`/etc/homelab`, never into Git.
+protocol so the server sees the real player IPs instead of the VPS address (on Fabric this needs an extra mod ●○○). WireGuard keys go into `.env`/`/etc/homelab`, never into Git.
 
 ## For yourself: Tailscale (optional)
 

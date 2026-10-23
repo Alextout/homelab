@@ -1,11 +1,11 @@
-# Minecraft Java server (Paper) with automatic, versioned world backups.
+# Minecraft Java server (Fabric, vanilla gameplay) with automatic, versioned world backups.
 # Image docs: https://docker-minecraft-server.readthedocs.io
 # Game servers run one at a time: start it with `make play GAME=minecraft`.
 name: minecraft
 
 services:
   mc:
-    # Pinned release + Java 25. For old modpacks (e.g. Forge 1.20.1) switch to a java17 tag.
+    # Pinned release + Java 25 (Minecraft 26.x needs it). For old modpacks (e.g. Forge 1.20.1) use a java17 tag.
     image: itzg/minecraft-server:2026.10.0-java25
     container_name: mc
     restart: unless-stopped
@@ -15,12 +15,17 @@ services:
     stdin_open: true
     ports:
       - "25565:25565"
-      # Bedrock players via Geyser (see MC_MODRINTH_PROJECTS in .env.example):
+      # Bedrock players via Geyser + Floodgate (Fabric builds exist, add them to MC_MODRINTH_PROJECTS):
       # - "19132:19132/udp"
     environment:
       EULA: "TRUE" # by starting the server you accept https://aka.ms/MinecraftEULA
-      TYPE: PAPER
+      # Fabric with server-side mods only: vanilla mechanics, friends join with an unmodded client,
+      # client mods such as Distant Horizons work on top (docs/adr/0008-minecraft-fabric.md).
+      TYPE: FABRIC
+      # Pinned in .env once the world exists: a world cannot be opened in an older version again.
       VERSION: ${MC_VERSION:-LATEST}
+      # First start only: newest Minecraft version that all required (non-"?") mods support.
+      VERSION_FROM_MODRINTH_PROJECTS: ${MC_VERSION_FROM_MODS:-false}
       MEMORY: ${MC_MEMORY:-6G}
       USE_AIKAR_FLAGS: "true"
       TZ: ${TZ:-Europe/Berlin}
@@ -38,9 +43,12 @@ services:
       # Native pause (Minecraft 1.21.2+): stop ticking when nobody is online. Replaces the
       # image's older ENABLE_AUTOPAUSE, which the image docs no longer recommend.
       PAUSE_WHEN_EMPTY_SECONDS: ${MC_PAUSE_WHEN_EMPTY_SECONDS:-300}
-      # Plugins from Modrinth, downloaded at startup. Chunky = world pre-generation.
-      # spark (profiling, /spark tps) is already bundled with Paper.
-      MODRINTH_PROJECTS: ${MC_MODRINTH_PROJECTS:-chunky}
+      # Mods from Modrinth, downloaded at startup for the running version. "slug?" = optional:
+      # without a build for this version the server starts without it (and it is ignored for the version pick).
+      # lithium = performance with vanilla behaviour, ferrite-core = less RAM, chunky = world pre-generation,
+      # spark = profiling (/spark tps).
+      MODRINTH_PROJECTS: ${MC_MODRINTH_PROJECTS:-fabric-api,lithium,ferrite-core?,chunky?,spark?}
+      MODRINTH_DOWNLOAD_DEPENDENCIES: required
       RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD in stacks/minecraft/.env}
     volumes:
       - ${APPDATA_ROOT:-/srv/appdata}/minecraft:/data

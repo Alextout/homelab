@@ -13,12 +13,12 @@ of that budget the server uses.
 | 30–50 ms | still smooth, server well utilised |
 | > 50 ms | TPS drop below 20, the game lags |
 
-With 6 players on Paper, single-digit to low double-digit MSPT are expected ●○○. Short spikes happen mostly
+With 6 players on Fabric with Lithium, single-digit to low double-digit MSPT are expected ●○○. Short spikes happen mostly
 while new chunks are generated, which is why the world is pre-generated.
 
 ## Tools
 
-- **spark** (bundled with Paper since 1.21): `/spark tps`, `/spark health`, `/spark profiler start` … `stop`.
+- **spark** (mod from `MC_MODRINTH_PROJECTS`): `/spark tps`, `/spark health`, `/spark profiler start` … `stop`.
   From the desktop: `make mc CMD="spark tps"`.
 - **Beszel** (`monitoring` stack): CPU, RAM, temperatures, disks and per-container usage at `http://homelab:8090`.
 - `make status`, `sensors`, `docker stats` for a quick look.

@@ -12,3 +12,4 @@ New decision = new file with the next number; old records are superseded, not ed
 | [0005](0005-storage-layout.md) | SSD for system and state, HDD for share and backups | accepted, single disk for now |
 | [0006](0006-remote-access.md) | No admin services on the internet; playit first | accepted |
 | [0007](0007-backups-restic.md) | Versioned backups with restic | accepted |
+| [0008](0008-minecraft-fabric.md) | Minecraft on Fabric with server-side mods, version pinned | accepted |

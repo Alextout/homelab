@@ -30,7 +30,7 @@ flowchart LR
     direction TB
     subgraph docker["Docker Compose stacks"]
       nas["nas<br/>Samba"]
-      mc["minecraft<br/>Paper + backups"]
+      mc["minecraft<br/>Fabric + backups"]
       vh["valheim"]
       chat["chatapp<br/>Go backend"]
       mon["monitoring<br/>Beszel"]
@@ -62,7 +62,7 @@ Refurbishment (BIOS update, CPU swap, thermal paste, BIOS settings for WoL) is d
 | Stack | What | Port | Memory limit |
 |---|---|---|---|
 | [`nas`](stacks/nas/compose.yaml) | SMB share for the home network | 445/tcp | 256 MB |
-| [`minecraft`](stacks/minecraft/compose.yaml) | Paper + Chunky, whitelist, pause when empty, restic world backups | 25565/tcp | 8 GB |
+| [`minecraft`](stacks/minecraft/compose.yaml) | Fabric with vanilla gameplay (Lithium, Chunky, spark), whitelist, pause when empty, restic world backups | 25565/tcp | 8 GB |
 | [`valheim`](stacks/valheim/compose.yaml) | Valheim dedicated server (alternates with Minecraft) | 2456-2457/udp | 8 GB |
 | [`chatapp`](stacks/chatapp/compose.yaml) | Backend of my chat app, image built by GitHub Actions | 8080/tcp | 256 MB |
 | [`monitoring`](stacks/monitoring/compose.yaml) | Beszel: host and container metrics | 8090/tcp | 384 MB |
@@ -121,7 +121,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 - [x] Wake-on-LAN + idle shutdown tested; power draw measured idle and under load
 
 **Phase 2 · Minecraft**
-- [ ] Paper with whitelist, world pre-generated with Chunky
+- [ ] Fabric server with whitelist, version pinned, world pre-generated with Chunky
 - [ ] DS-Lite checked, playit.gg tunnel, ping via playit vs. direct IP
 - [ ] Load test with all 6 players
 
