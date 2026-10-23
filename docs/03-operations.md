@@ -40,9 +40,10 @@ A mounted NAS share keeps an SMB connection open, so the server stays on while t
 ## Before and after a play phase
 
 Before: `make wake`, `make pull STACK=<game>` (newer images, read the changelog), `make backup`,
-whitelist complete?, `make play GAME=<game>`, `make up STACK=playit`, `make phase-start`.
-After: `make phase-end`, `make down STACK=playit`, close forwarded ports on the router if you used any,
-`make fetch-backups`, test a restore (below).
+whitelist complete?, gateway VPS running in the Oracle console?, `make play GAME=<game>`, `make tunnel`
+(handshake a few seconds old), `make phase-start`.
+After: `make phase-end`, `make fetch-backups`, test a restore (below). Fallback without the VPS:
+`make up STACK=playit` and `make down STACK=playit` afterwards.
 
 ## NAS share
 

@@ -1,0 +1,66 @@
+---
+# WireGuard tunnel: the homelab dials out to the gateway, so no port is opened at home and DS-Lite does not matter.
+# Each host creates its own private key, it never leaves the host. Only public keys are exchanged.
+
+- name: Exactly one gateway and the homelab are in this play
+  ansible.builtin.assert:
+    that:
+      - groups['gateway'] | default([]) | length == 1
+      - homelab_gateway_host in ansible_play_hosts_all
+      - homelab_wg_homelab_host in ansible_play_hosts_all
+    fail_msg: "Add the VPS as [gateway] to ansible/inventory.ini (see inventory.example.ini) and wake the homelab."
+    quiet: true
+
+- name: Install WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: Create the private key once
+  ansible.builtin.shell: umask 077 && wg genkey > /etc/wireguard/wg0.key
+  args:
+    creates: /etc/wireguard/wg0.key
+
+- name: Read the public key
+  ansible.builtin.shell: wg pubkey < /etc/wireguard/wg0.key
+  register: wireguard_public_key
+  changed_when: false
+
+- name: Read the private key for the config
+  ansible.builtin.slurp:
+    src: /etc/wireguard/wg0.key
+  register: wireguard_private_key
+  no_log: true
+
+- name: Write the tunnel config
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: /etc/wireguard/wg0.conf
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true # contains the private key
+  notify: Restart WireGuard
+
+# The homelab's rules hook into Docker's DOCKER-USER chain, so the tunnel starts after Docker.
+- name: Create the drop-in directory for the tunnel unit
+  ansible.builtin.file:
+    path: /etc/systemd/system/wg-quick@wg0.service.d
+    state: directory
+    mode: "0755"
+  when: inventory_hostname == homelab_wg_homelab_host
+
+- name: Start the tunnel after Docker
+  ansible.builtin.copy:
+    src: 10-after-docker.conf
+    dest: /etc/systemd/system/wg-quick@wg0.service.d/10-after-docker.conf
+    mode: "0644"
+  when: inventory_hostname == homelab_wg_homelab_host
+  notify: Restart WireGuard
+
+- name: Bring the tunnel up now and at every boot
+  ansible.builtin.systemd_service:
+    name: wg-quick@wg0
+    enabled: true
+    state: started
+    daemon_reload: true

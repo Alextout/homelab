@@ -1,0 +1,8 @@
+---
+# Overrides for the VPS only (inventory group [gateway]). Everything else comes from all.yml.
+base_ufw_enabled: false # roles/gateway manages the firewall with nftables
+homelab_base_packages:
+  - ca-certificates
+  - curl
+  - htop
+  - unattended-upgrades

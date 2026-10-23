@@ -1,0 +1,52 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (homelab/gateway). Change ansible/group_vars/all.yml instead.
+# Open to the internet: SSH (key only), WireGuard and the forwarded game ports. Everything else is dropped.
+
+flush ruleset
+
+define WAN = "{{ ansible_facts['default_ipv4']['interface'] }}"
+define WG = "wg0"
+define HOMELAB = {{ homelab_wg_homelab_address }}
+
+table inet filter {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif "lo" accept
+    meta l4proto { icmp, ipv6-icmp } accept
+    tcp dport 22 accept
+    udp dport {{ homelab_wg_port }} accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    # The tunnel has a smaller MTU: shrink TCP segments so large packets do not get stuck.
+    tcp flags syn tcp option maxseg size set rt mtu
+    ct state established,related accept
+    # Only connections that prerouting redirected to the homelab (the game ports) may enter the tunnel.
+    iifname $WAN oifname $WG ct status dnat accept
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}
+
+table ip nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+{% if homelab_gateway_tcp_ports | length > 0 %}
+    iifname $WAN tcp dport { {{ homelab_gateway_tcp_ports | join(', ') }} } dnat to $HOMELAB
+{% endif %}
+{% if homelab_gateway_udp_ports | length > 0 %}
+    iifname $WAN udp dport { {{ homelab_gateway_udp_ports | join(', ') }} } dnat to $HOMELAB
+{% endif %}
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    # Players appear to come from the VPS, so the homelab answers through the tunnel.
+    oifname $WG masquerade
+  }
+}

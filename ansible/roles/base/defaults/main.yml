@@ -1,0 +1,3 @@
+---
+# false on hosts whose firewall another role manages (the gateway VPS uses nftables, roles/gateway).
+base_ufw_enabled: true

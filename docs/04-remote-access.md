@@ -3,7 +3,7 @@
 > ●●○ = derived · ●○○ = unverified, check it.
 
 Rule: **admin and file services never face the internet.** SSH (22), SMB (445), the chat app (8080) and dashboards
-(8090) stay LAN-only. Only game ports may be reachable from outside, and only during play phases.
+(8090) stay LAN-only. Only game ports may be reachable from outside.
 
 | Game | Ports |
 |---|---|
@@ -11,23 +11,79 @@ Rule: **admin and file services never face the internet.** SSH (22), SMB (445), 
 | Valheim | 2456-2457/udp, plus 2458/udp only with crossplay (`VALHEIM_CROSSPLAY=true`) |
 | Minecraft Bedrock via Geyser (optional) | 19132/udp |
 
-## Step 1: do you have a public IPv4 address?
+## The options
 
-Many German cable and fibre connections use **DS-Lite**: the IPv4 address is shared with other customers (CGNAT)
-and incoming IPv4 connections are impossible. Fritz!Box → *Internet → Online Monitor*: if it says "DS-Lite",
-or the IPv4 address shown there differs from <https://ifconfig.me>, only options 1 and 3 work.
-
-## Step 2: the options, in this order
-
-| # | Option | Home IP visible | Ping in Berlin | Works with DS-Lite | Cost |
-|---|---|---|---|---|---|
-| 1 | **playit.gg tunnel** (start here) | no | slightly higher, detour via relay ●●○ | yes | free (custom domain extra) |
-| 2 | Port forwarding + DynDNS (fallback) | yes | lowest | no | free |
-| 3 | Own VPS + WireGuard (learning stage) | no | a few ms more with a VPS in Germany ●●○ | yes | a few €/month |
+| # | Option | Home IP visible | Works with DS-Lite | Cost |
+|---|---|---|---|---|
+| 1 | **Free VPS + WireGuard** (chosen, [ADR 0009](adr/0009-oracle-gateway.md)) | no | yes | free (Oracle Always Free) |
+| 2 | playit.gg tunnel (fallback) | no | yes | free (own domain only with Premium) |
+| 3 | Port forwarding + DynDNS | yes | no | free |
 
 Tailscale is **not** an option for the friends (everyone would need the app), but it is handy for yourself, see below.
 
-### 1 · playit.gg
+## 1 · Free VPS + WireGuard
+
+```
+Friend ──25565/tcp──▶ VPS, public IP ──WireGuard tunnel──▶ homelab 10.8.0.2:25565 ──▶ Docker: mc
+                      nftables: forward game ports only     ▲ opened from home, keepalive every 25 s
+```
+
+- The homelab dials out to the VPS. No port is opened on the router and DS-Lite does not matter ●●○.
+- The VPS forwards only `homelab_gateway_tcp_ports` / `homelab_gateway_udp_ports` from `ansible/group_vars/all.yml`
+  and drops everything else.
+- On the homelab, traffic from the tunnel may only reach those ports (`DOCKER-USER` rules in the WireGuard config).
+- All players appear as `10.8.0.1`. The whitelist works by name, IP bans do not.
+- When the homelab is off, friends get "connection refused" or a timeout.
+
+### A · Create the VPS (once, in the Oracle Cloud console)
+
+Menu names may differ slightly ●●○.
+
+1. Sign up at <https://www.oracle.com/cloud/free/>. Choose **Germany Central (Frankfurt)** as home region: Always
+   Free VMs can only be created in the home region, and it cannot be changed later ●●○. A credit card is needed for
+   verification; Always Free resources are not charged ●●○.
+2. *Compute → Instances → Create instance*:
+   - Image: **Canonical Ubuntu**, the newest LTS offered.
+   - Shape: **VM.Standard.E2.1.Micro** (marked *Always Free-eligible*). 1 GB RAM is plenty for a tunnel ●●○.
+   - Networking: create a new virtual cloud network with a public subnet, *assign a public IPv4 address*.
+   - SSH keys: paste your desktop's public key (`cat ~/.ssh/id_ed25519.pub`).
+3. Cloud firewall: *Networking → Virtual cloud networks → your network → Security Lists → Default Security List →
+   Add Ingress Rules*. SSH (22/tcp) is already allowed.
+
+   | Source CIDR | IP protocol | Destination port |
+   |---|---|---|
+   | `0.0.0.0/0` | UDP | `51820` (WireGuard) |
+   | `0.0.0.0/0` | TCP | `25565` (Minecraft) |
+
+   Valheim later: UDP `2456-2457`, and add the ports to `homelab_gateway_udp_ports`.
+4. Note the public IP on the instance page and log in once from the desktop, so SSH knows the host key:
+   `ssh ubuntu@<public-ip>`, answer `yes`, then `exit`.
+
+### B · Configure it with Ansible
+
+```bash
+nano ansible/inventory.ini       # add the [gateway] block from inventory.example.ini with the public IP
+make wake
+make gateway                     # VPS: updates, key-only SSH, nftables; WireGuard on both ends
+make tunnel                      # "latest handshake: … seconds ago" = tunnel is up
+```
+
+### C · Test from outside
+
+Use the phone's mobile hotspot, not the home Wi-Fi. In Minecraft add the server with the VPS's public IP and join.
+Compare the ping in the tab list with the LAN ping and note both in the README.
+
+### Operating notes
+
+- Oracle may stop Always Free VMs that were idle for 7 days ●●○. Start it again in the console before a play phase,
+  or recreate it and run `make gateway` again. A recreated VM gets a new public IP: update `inventory.ini` and tell
+  the friends (with a domain later only the DNS record changes).
+- Diagnostics on the VPS: `ssh ubuntu@<ip> 'sudo nft list ruleset'`, `sudo wg show`.
+- Later: a domain (free, e.g. deSEC `dedyn.io`) with an A record to the VPS, and an SRV record
+  (`_minecraft._tcp`) if the server should be reachable under a name without its own A record or on another port.
+  The PROXY protocol would let the server see real player IPs (needs an extra mod on Fabric ●○○).
+
+## 2 · playit.gg (fallback)
 
 The tunnel is opened from the server to the outside, so no port is open on the router.
 
@@ -35,20 +91,17 @@ The tunnel is opened from the server to the outside, so no port is open on the r
 2. `cp stacks/playit/.env.example stacks/playit/.env`, paste the key, `make up STACK=playit`.
 3. In the playit dashboard create a tunnel: *Minecraft Java* → `127.0.0.1:25565`, or UDP → `127.0.0.1:2456`
    for Valheim. Friends connect to the address playit shows.
-4. Some providers block the free playit addresses ●○○; a custom domain on playit costs extra.
+4. Some providers block the free playit addresses ●○○.
 
-### 2 · Port forwarding + DynDNS
+## 3 · Port forwarding + DynDNS
+
+Only with a real public IPv4 address. Many German cable and fibre connections use **DS-Lite**: the IPv4 address is
+shared with other customers and incoming IPv4 connections are impossible. Fritz!Box → *Internet → Online Monitor*:
+if it says "DS-Lite", or the IPv4 address shown there differs from <https://ifconfig.me>, this option is out.
 
 Fritz!Box: *Internet → Permit Access → Port Sharing*, device `homelab`, open only the game ports of the running game.
 Give friends a DynDNS name (MyFRITZ or DuckDNS) instead of the changing IP. Keep the whitelist on, bots scan for open
 Minecraft servers.
-
-### 3 · VPS + WireGuard (phase 5)
-
-The actual routing project: a small VPS in Germany gets the public address, the homelab keeps a WireGuard tunnel
-open to it, and `nftables` on the VPS forwards only the game ports through the tunnel. At home no port is open.
-Extras: a domain with an SRV record (`_minecraft._tcp`), so friends do not need a port number, and the PROXY
-protocol so the server sees the real player IPs instead of the VPS address (on Fabric this needs an extra mod ●○○). WireGuard keys go into `.env`/`/etc/homelab`, never into Git.
 
 ## For yourself: Tailscale (optional)
 

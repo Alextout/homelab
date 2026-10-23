@@ -63,16 +63,19 @@
 # --- Firewall ----------------------------------------------------------------
 # Note: ports published by Docker bypass ufw (docs/adr/0006-remote-access.md).
 
-- name: Allow SSH from the LAN
-  community.general.ufw:
-    rule: allow
-    port: "22"
-    proto: tcp
-    from_ip: "{{ homelab_lan_subnet }}"
-    comment: ssh from lan
+- name: Firewall with ufw (SSH from the LAN only)
+  when: base_ufw_enabled
+  block:
+    - name: Allow SSH from the LAN
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+        from_ip: "{{ homelab_lan_subnet }}"
+        comment: ssh from lan
 
-- name: Enable ufw, deny everything else incoming
-  community.general.ufw:
-    state: enabled
-    direction: incoming
-    policy: deny
+    - name: Enable ufw, deny everything else incoming
+      community.general.ufw:
+        state: enabled
+        direction: incoming
+        policy: deny

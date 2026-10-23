@@ -10,6 +10,7 @@ New decision = new file with the next number; old records are superseded, not ed
 | [0003](0003-on-demand-power.md) | On-demand power: Wake-on-LAN, idle shutdown, play phases | accepted |
 | [0004](0004-ansible-provisioning.md) | Host configuration with Ansible from the desktop | accepted |
 | [0005](0005-storage-layout.md) | SSD for system and state, HDD for share and backups | accepted, single disk for now |
-| [0006](0006-remote-access.md) | No admin services on the internet; playit first | accepted |
+| [0006](0006-remote-access.md) | No admin services on the internet; playit first | accepted, order of the options superseded by 0009 |
 | [0007](0007-backups-restic.md) | Versioned backups with restic | accepted |
 | [0008](0008-minecraft-fabric.md) | Minecraft on Fabric with server-side mods, version pinned | accepted |
+| [0009](0009-oracle-gateway.md) | Free Oracle Cloud VPS as gateway, WireGuard + nftables | accepted |

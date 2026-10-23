@@ -1,0 +1,17 @@
+---
+# Gateway for friends: a free VPS with a public IP forwards only the game ports through a WireGuard
+# tunnel to the homelab. At home no router port is opened (docs/04-remote-access.md).
+# Run from the desktop: `make gateway` (the homelab must be awake).
+
+- name: Prepare the gateway VPS
+  hosts: gateway
+  become: true
+  roles:
+    - base
+    - gateway
+
+- name: WireGuard tunnel between gateway and homelab
+  hosts: gateway:homelab
+  become: true
+  roles:
+    - wireguard

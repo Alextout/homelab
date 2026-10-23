@@ -1,0 +1,45 @@
+# Managed by Ansible (homelab/wireguard). Change ansible/group_vars/all.yml instead.
+# Secret: contains this host's private key. Never copy it into the repo.
+{% set gateway = hostvars[homelab_gateway_host] %}
+{% set homelab = hostvars[homelab_wg_homelab_host] %}
+[Interface]
+PrivateKey = {{ wireguard_private_key.content | b64decode | trim }}
+MTU = {{ homelab_wg_mtu }}
+{% if inventory_hostname == homelab_gateway_host %}
+Address = {{ homelab_wg_gateway_address }}/24
+ListenPort = {{ homelab_wg_port }}
+
+[Peer]
+# {{ homelab_wg_homelab_host }}: connects from home, no fixed endpoint
+PublicKey = {{ homelab.wireguard_public_key.stdout }}
+AllowedIPs = {{ homelab_wg_homelab_address }}/32
+{% else %}
+Address = {{ homelab_wg_homelab_address }}/24
+# Docker-published ports (SMB, Beszel, ...) would be reachable from the tunnel as well. In DOCKER-USER, traffic
+# from the tunnel may only reach the game ports. -I inserts at the top, so the DROP is added first and ends up last.
+PostUp = iptables -N DOCKER-USER 2>/dev/null || true
+PostUp = iptables -I DOCKER-USER -i %i -j DROP
+{% for port in homelab_gateway_tcp_ports %}
+PostUp = iptables -I DOCKER-USER -i %i -p tcp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+{% for port in homelab_gateway_udp_ports %}
+PostUp = iptables -I DOCKER-USER -i %i -p udp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+PostUp = iptables -I DOCKER-USER -i %i -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+PreDown = iptables -D DOCKER-USER -i %i -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+{% for port in homelab_gateway_tcp_ports %}
+PreDown = iptables -D DOCKER-USER -i %i -p tcp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+{% for port in homelab_gateway_udp_ports %}
+PreDown = iptables -D DOCKER-USER -i %i -p udp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+PreDown = iptables -D DOCKER-USER -i %i -j DROP
+
+[Peer]
+# {{ homelab_gateway_host }}: the VPS with the public IP
+PublicKey = {{ gateway.wireguard_public_key.stdout }}
+Endpoint = {{ gateway.ansible_host }}:{{ homelab_wg_port }}
+AllowedIPs = {{ homelab_wg_gateway_address }}/32
+# Keeps the NAT mapping of the home router (and DS-Lite) open, otherwise the VPS cannot reach us.
+PersistentKeepalive = 25
+{% endif %}

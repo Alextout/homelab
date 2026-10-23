@@ -23,7 +23,9 @@ done
 echo "==> ansible"
 (
   cd ansible
-  ansible-playbook -i inventory.example.ini site.yml --syntax-check
+  for playbook in site.yml gateway.yml; do
+    ansible-playbook -i inventory.example.ini "$playbook" --syntax-check
+  done
   ansible-lint
 )
 

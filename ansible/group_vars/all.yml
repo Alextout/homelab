@@ -29,6 +29,17 @@ homelab_idle_min_uptime_minutes: 20
 homelab_idle_tcp_ports: [22, 445, 8080, 25565]
 homelab_idle_udp_ports: [2456]
 
+# Gateway for friends: free VPS + WireGuard tunnel (docs/04-remote-access.md, docs/adr/0009-oracle-gateway.md)
+homelab_gateway_host: vps # inventory names, see inventory.example.ini
+homelab_wg_homelab_host: homelab
+homelab_wg_port: 51820
+homelab_wg_mtu: 1380 # below the default 1420, leaves room for DS-Lite or PPPoE on the home connection
+homelab_wg_gateway_address: 10.8.0.1
+homelab_wg_homelab_address: 10.8.0.2
+# Game ports the VPS forwards through the tunnel. Only game ports, never 22, 445, 8080 or 8090.
+homelab_gateway_tcp_ports: [25565]
+homelab_gateway_udp_ports: [] # Valheim (January): [2456, 2457]
+
 # Host backups with restic (docs/adr/0007-backups-restic.md)
 homelab_backup_repository: "{{ homelab_storage_root }}/restic-host"
 homelab_backup_paths:

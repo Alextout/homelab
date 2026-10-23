@@ -1,6 +1,6 @@
 # 0006 · No admin services on the internet
 
-**Status:** accepted · 2026-10
+**Status:** accepted · 2026-10 · the order of the options for friends is superseded by [0009](0009-oracle-gateway.md)
 
 ## Context
 Friends should be able to join game servers. The connection may be DS-Lite (no incoming IPv4).

@@ -19,7 +19,7 @@ compose = ssh $(HOST) 'cd $(REMOTE)/stacks/$(or $(2),$(STACK)) && docker compose
 .DEFAULT_GOAL := help
 .PHONY: help wake shutdown stay-awake allow-sleep status ssh provision deploy \
         up down restart logs pull update ps mc play phase-start phase-end backup fetch-backups \
-        lint check-stack
+        gateway tunnel lint check-stack
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -111,6 +111,14 @@ fetch-backups: ## Copy all (encrypted) backup repositories to this desktop
 
 mc: ## Minecraft console command (make mc CMD="list")
 	ssh $(HOST) 'docker exec mc rcon-cli $(CMD)'
+
+# --- Gateway for friends (VPS + WireGuard, docs/04-remote-access.md) ---------
+
+gateway: ## Set up the VPS and the WireGuard tunnel (homelab must be awake)
+	cd ansible && ansible-playbook gateway.yml
+
+tunnel: ## WireGuard status on the homelab (last handshake, traffic)
+	ssh -t $(HOST) 'sudo wg show'
 
 # --- Development -------------------------------------------------------------
 
