@@ -102,8 +102,10 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 | Metric | Value |
 |---|---|
 | Power off / idle / gaming | _todo_ |
-| CPU temperature idle / 10 min full load | _todo_ |
+| CPU temperature idle / 10 min full load | 33 °C / 86 °C (peak 88 °C), no throttling (stress-ng, 8 threads, stock HP cooler) |
 | Wake → SSH ready | 53 s (HDD) |
+| World pre-generation (Chunky, radius 3000) | ~11 chunks/s, limited by the HDD; MSPT meanwhile ≤ 1.5 ms (P99 ≤ 18 ms) |
+| Ping in the LAN / through playit | 3–4 ms / ~20 ms (`/spark ping`: min 13, median 20, max 20) |
 | Minecraft MSPT, 6 players, elytra load test | _todo_ |
 | Electricity per play phase | _todo_ (estimate: 4–6 €) |
 
@@ -113,18 +115,21 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 - [x] Parts: i7-4770 (20 € incl. spare cooler), 16 GB DDR3 kit, thermal paste, isopropanol, LAN cable
 - [x] BIOS update 02.57 → 02.78 with the old i3, new CMOS battery (CR2025)
 - [x] i7-4770 with fresh thermal paste, 2 × 8 GB RAM in DIMM1 + DIMM3 (dual channel, 1600 MHz)
-- [ ] BIOS server settings, stress test and temperatures
+- [x] Stress test and temperatures: 10 min on all 8 threads, 86 °C, no throttling
+- [ ] BIOS server settings ([docs/01](docs/01-hardware.md), step 6)
 - [ ] SSD (later)
 
 **Phase 1 · Base system**
 - [x] Debian 13.7 netinst on the HDD (idle RAM after install: ~425 MB)
 - [x] SSH key login, fixed IP (DHCP reservation)
 - [x] `make provision` (ufw, unattended-upgrades, Docker)
-- [x] Wake-on-LAN + idle shutdown tested; power draw measured idle and under load
+- [x] Wake-on-LAN tested (53 s until SSH is ready)
+- [ ] Idle shutdown tested: powers off by itself after 30 minutes without connections
+- [ ] Power draw measured off, idle and under load
 
 **Phase 2 · Minecraft**
 - [ ] Fabric server with whitelist, version pinned, world pre-generated with Chunky
-- [ ] playit.gg tunnel for friends, tested from outside, ping measured
+- [x] playit.gg tunnel for friends, tested from outside, ping measured
 - [ ] Load test with all 6 players
 
 **Phase 3 · Backups & monitoring**

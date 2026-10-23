@@ -18,8 +18,10 @@ while new chunks are generated, which is why the world is pre-generated.
 
 ## Tools
 
-- **spark** (mod from `MC_MODRINTH_PROJECTS`): `/spark tps`, `/spark health`, `/spark profiler start` … `stop`.
-  From the desktop: `make mc CMD="spark tps"`.
+- **`tick query`** (vanilla): average MSPT and P50/P95/P99 of the last 100 ticks. From the desktop:
+  `make mc CMD="tick query"`.
+- **spark** (mod from `MC_MODRINTH_PROJECTS`): `/spark tps`, `/spark health`, `/spark ping`, `/spark profiler start` …
+  `stop`. In game only: spark answers asynchronously, so over RCON (`make mc`) its output is lost.
 - **Beszel** (`monitoring` stack): CPU, RAM, temperatures, disks and per-container usage at `http://homelab:8090`.
 - `make status`, `sensors`, `docker stats` for a quick look.
 
@@ -27,7 +29,7 @@ while new chunks are generated, which is why the world is pre-generated.
 
 | Symptom | Cause | Check |
 |---|---|---|
-| Everyone notices it at the same time (mobs jump, blocks reappear) | server lag | MSPT with `/spark tps` |
+| Everyone notices it at the same time (mobs jump, blocks reappear) | server lag | MSPT with `make mc CMD="tick query"` |
 | Only one player rubber-bands | that player's connection | ping in the tab list |
 | Only one player's picture stutters | low FPS on their PC | not the server |
 
