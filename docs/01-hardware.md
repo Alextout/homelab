@@ -148,7 +148,7 @@ Measure power with a plug-in energy meter. Put the results in the README, they m
 | Power off (S5, WoL armed) | | |
 | Power idle | | |
 | Power Minecraft, players online | | |
-| Wake → SSH ready (`make wake` prints it) | | |
+| Wake → SSH ready (`make wake` prints it) | – | 53 s |
 
 ## Later: SSD
 

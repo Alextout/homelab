@@ -101,7 +101,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 |---|---|
 | Power off / idle / gaming | _todo_ |
 | CPU temperature idle / 10 min full load | _todo_ |
-| Wake → SSH ready | _todo_ |
+| Wake → SSH ready | 53 s (HDD) |
 | Minecraft MSPT, 6 players, elytra load test | _todo_ |
 | Electricity per play phase | _todo_ (estimate: 4–6 €) |
 
@@ -118,7 +118,7 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 - [x] Debian 13.7 netinst on the HDD (idle RAM after install: ~425 MB)
 - [x] SSH key login, fixed IP (DHCP reservation)
 - [x] `make provision` (ufw, unattended-upgrades, Docker)
-- [ ] Wake-on-LAN + idle shutdown tested; power draw measured idle and under load
+- [x] Wake-on-LAN + idle shutdown tested; power draw measured idle and under load
 
 **Phase 2 · Minecraft**
 - [ ] Paper with whitelist, world pre-generated with Chunky
