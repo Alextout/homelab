@@ -4,7 +4,7 @@ Goal: a minimal, headless Debian 13 that is configured entirely by Ansible from 
 Reinstalling later = repeat this page, run `make provision`, restore `/srv/appdata`.
 
 Who does what: steps 1–3 by hand at the server (install, router, SSH key), steps 5–7 from the desktop,
-where Claude Code can run Ansible and Docker for you (CLAUDE.md).
+where Claude Code can run Ansible and Docker for you.
 Prerequisite: the hardware steps in [01-hardware.md](01-hardware.md) are done (BIOS update, new CMOS battery).
 
 ## 1 · Install Debian 13 (trixie)

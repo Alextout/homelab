@@ -92,7 +92,6 @@ stacks/<name>/    one Docker Compose project per service + .env.example
 scripts/          wake.sh (Wake-on-LAN), lint.sh (CI checks)
 docs/             setup guides, ADRs, examples
 Makefile          the control panel, runs on the desktop
-CLAUDE.md         context for Claude Code (AI assistant used during setup)
 ```
 
 Secrets live only in git-ignored `.env` files on the desktop and are synced to the server by `make deploy`.
@@ -101,13 +100,13 @@ Secrets live only in git-ignored `.env` files on the desktop and are synced to t
 
 | Metric | Value |
 |---|---|
-| Power off / idle / gaming | _todo_ |
+| Power off / idle / gaming | not measured yet |
 | CPU temperature idle / 10 min full load | 33 °C / 86 °C (peak 88 °C), no throttling (stress-ng, 8 threads, stock HP cooler) |
 | Wake → SSH ready | 53 s (HDD) |
 | World pre-generation (Chunky, radius 3000) | ~11 chunks/s, limited by the HDD; MSPT meanwhile ≤ 1.5 ms (P99 ≤ 18 ms) |
 | Ping in the LAN / through playit | 3–4 ms / ~20 ms (`/spark ping`: min 13, median 20, max 20) |
-| Minecraft MSPT, 6 players, elytra load test | _todo_ |
-| Electricity per play phase | _todo_ (estimate: 4–6 €) |
+| Minecraft MSPT, 6 players, elytra load test | not measured yet |
+| Electricity per play phase | not measured yet (estimate: 4–6 €) |
 
 ## Roadmap
 

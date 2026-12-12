@@ -12,3 +12,6 @@ ansible/collections/
 .idea/
 .DS_Store
 *.swp
+
+# Local AI assistant context (kept private)
+CLAUDE.md
