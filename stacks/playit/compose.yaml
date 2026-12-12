@@ -6,7 +6,7 @@ name: playit
 services:
   playit:
     # Official agent image (github.com/playit-cloud/playit-agent), pinned; Dependabot proposes updates.
-    image: ghcr.io/playit-cloud/playit-agent:1.0.12
+    image: ghcr.io/playit-cloud/playit-agent:2.1.0
     container_name: playit
     restart: unless-stopped
     # Host network: tunnels point at 127.0.0.1:<game port>, the port Docker publishes on the host.
