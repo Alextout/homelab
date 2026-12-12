@@ -6,7 +6,7 @@ name: minecraft
 services:
   mc:
     # Pinned release + Java 25 (Minecraft 26.x needs it). For old modpacks (e.g. Forge 1.20.1) use a java17 tag.
-    image: itzg/minecraft-server:2026.10.0-java25
+    image: itzg/minecraft-server:2026.12.0-java25
     container_name: mc
     restart: unless-stopped
     # Give the server time to save the world when the host powers off.
@@ -62,7 +62,7 @@ services:
     mem_limit: ${MC_MEM_LIMIT:-8g}
 
   backup:
-    image: itzg/mc-backup:2026.10.1
+    image: itzg/mc-backup:2026.12.1
     container_name: mc-backup
     # Fixed hostname: restic groups snapshots by host.
     hostname: minecraft
